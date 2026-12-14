@@ -13,6 +13,27 @@ A standalone tool for migrating data from MuPiBox Classic 5.0/5.1 to MuPiBox NG,
 - The matching NG migration package from [Releases](https://github.com/splitti/MuPiBox-Classic2NG-Migration/releases) and its independently verified SHA256 checksum. Ordinary NG releases are not automatically compatible.
 - A local console or reliable wired SSH connection, stable power, and a spare test SD card.
 
+## Run directly with wget (no Git checkout)
+
+Use a spare Classic test SD card only. An independently boot-verified external Classic SD image must already exist. Download the versioned script, review it and run it:
+
+```bash
+wget -O migrate-classic-to-ng.sh https://github.com/splitti/MuPiBox-Classic2NG-Migration/releases/download/v1.1.0-migration-rc.2-tools.1/migrate-classic-to-ng.sh
+sudo bash migrate-classic-to-ng.sh
+```
+
+The script runs the preflight, prompts for the external backup directory and SD image, downloads the matching ARM64 NG package (RC.2), and verifies its pinned SHA256 checksum. Explicit confirmation is required before migration. Alternatively: `sudo bash migrate-classic-to-ng.sh --download /mnt/backup /mnt/backup/classic.img`. For a read-only check, run `sudo bash migrate-classic-to-ng.sh --check`.
+
+After installation, reboot manually and verify NG, including all migrated data. Only then run:
+
+```bash
+sudo bash migrate-classic-to-ng.sh --finalize
+sudo bash migrate-classic-to-ng.sh --purge-classic
+sudo bash migrate-classic-to-ng.sh --cleanup-plan
+```
+
+`--finalize` removes known Classic application paths (including 5.0), disables and removes or masks Classic-specific systemd services, timers and sockets, and removes Classic cron jobs from the root/dietpi crontabs. `--purge-classic` rechecks the external backups, archives the private quarantine to a verified external TAR file and removes the local quarantine after confirmation. Separate personal media and data directories are preserved. Shared services and packages are not blindly deleted; explicitly selected Classic-only packages can be purged with `--purge-packages` after reviewing the APT simulation. Hardware testing is still pending.
+
 ## Preflight and test migration
 
 Download the matching release archive and `SHA256SUMS` from the release page. Verify the archive before running the migration:

@@ -101,8 +101,7 @@ external backups are retained.
 The last command is only an example. Select actual unneeded packages after
 reviewing the simulated APT output and other applications on the device.
 Only explicitly selected allowlisted packages can be purged, additional
-removals or installs are refused, and no autoremove is run. Quarantine is
-not automatically deleted.
+removals or installs are refused, and no autoremove is run. Quarantine is not automatically deleted. The standalone tools update supports `--purge-classic` after finalization: it verifies both external backups, archives the entire quarantine, compares the archive to the source files, checks its SHA256 and removes the local quarantine only after explicit confirmation. No personal media or separate data directory is automatically deleted.
 
 ## Deferred Spotify checkpoints
 
@@ -125,3 +124,7 @@ Verify the entire staged install, boot, recovery, quarantine and cleanup
 on expendable Raspberry Pi SD cards before releasing the script to users.
 
 RC.2 is an experimental test build; no hardware migration has been performed by this development branch.
+
+## Standalone tools update
+
+The repository script now defaults to `--download` with no arguments. It downloads the pinned RC.2 ARM64 package over HTTPS to the external backup filesystem, verifies its embedded expected SHA256 and then invokes the existing interactive migration. Classic-specific user cron jobs are suspended before service shutdown and restored if pre-install rollback is required. Finalization removes known Classic 5.0/5.1 program paths and unit definitions from active paths or masks vendor units. Shared packages and personal data remain untouched unless explicitly selected as documented. See the repository READMEs for the versioned wget URL. The original RC.2 package is unchanged; use the updated external script.

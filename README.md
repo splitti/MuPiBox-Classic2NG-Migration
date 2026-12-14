@@ -13,6 +13,27 @@ Eigenständiges Werkzeug zur Datenmigration von MuPiBox Classic 5.0/5.1 zu MuPiB
 - Das exakt passende NG-Migrationspaket aus [Releases](https://github.com/splitti/MuPiBox-Classic2NG-Migration/releases) und dessen unabhängig überprüfte SHA256-Prüfsumme. Ein normales NG-Release ist nicht automatisch kompatibel.
 - Lokale Konsole oder zuverlässige kabelgebundene SSH-Verbindung, stabile Stromversorgung und eine entbehrliche Test-SD-Karte.
 
+## Direkt per wget starten (ohne Git-Checkout)
+
+Nur auf einer entbehrlichen Classic-Test-SD-Karte ausführen. Das externe, bootgeprüfte Classic-Abbild wird vorausgesetzt und muss bereits vorhanden sein. Lade das versionierte Script herunter, prüfe es und starte es:
+
+```bash
+wget -O migrate-classic-to-ng.sh https://github.com/splitti/MuPiBox-Classic2NG-Migration/releases/download/v1.1.0-migration-rc.2-tools.1/migrate-classic-to-ng.sh
+sudo bash migrate-classic-to-ng.sh
+```
+
+Das Script führt die Vorprüfung aus, fragt den externen Backup-Ordner und den Pfad zum SD-Abbild ab, lädt automatisch das passende ARM64-NG-Paket (RC.2) und prüft dessen fest hinterlegte SHA256-Prüfsumme. Es startet keine Migration ohne ausdrückliche Bestätigung. Alternativ: `sudo bash migrate-classic-to-ng.sh --download /mnt/backup /mnt/backup/classic.img`. Nur prüfen: `sudo bash migrate-classic-to-ng.sh --check`.
+
+Nach abgeschlossener Installation manuell neu starten und NG einschließlich der migrierten Daten testen. Erst danach:
+
+```bash
+sudo bash migrate-classic-to-ng.sh --finalize
+sudo bash migrate-classic-to-ng.sh --purge-classic
+sudo bash migrate-classic-to-ng.sh --cleanup-plan
+```
+
+`--finalize` entfernt bekannte Classic-Anwendungspfade (auch 5.0), deaktiviert und entfernt bzw. maskiert Classic-spezifische systemd-Dienste, Timer und Sockets und entfernt Classic-Cronjobs aus root/dietpi. `--purge-classic` verschiebt die private Quarantäne nach erneuter Backup-Prüfung in ein verifiziertes externes TAR-Archiv und entfernt sie von der lokalen SD-Karte, jeweils nach Bestätigung. Persönliche Mediendateien und separate Datenverzeichnisse bleiben erhalten. Gemeinsam genutzte Dienste und Pakete werden nicht blind gelöscht; nach Prüfung der APT-Simulation können ausdrücklich ausgewählte Classic-only-Pakete mit `--purge-packages` entfernt werden. Hardwaretests stehen noch aus.
+
 ## Prüfung und Testmigration
 
 ```bash

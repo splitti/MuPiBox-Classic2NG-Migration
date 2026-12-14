@@ -3,7 +3,7 @@
 # Run on a dedicated Classic Raspberry Pi with an external bootable backup.
 set -euo pipefail
 export LC_ALL=C
-mode="${1:---check}"
+mode="${1:---download}"
 state=/var/lib/mupibox-classic-migration
 self="$(realpath "$0")"
 die(){ echo "ERROR: $*" >&2; exit 1; }
@@ -31,6 +31,7 @@ recover_before_install(){
         /boot/dietpi/dietpi-autostart "$(cat "$state/old-autostart")" || failed=1
         local backup_run
         backup_run="$(cat "$state/backup-dir")"
+        restore_classic_cron "$backup_run" || failed=1
         while read -r unit enabled active; do
             [[ -n "$unit" ]] || continue
             case "$enabled" in enabled) systemctl enable "$unit" || failed=1 ;; enabled-runtime) systemctl enable --runtime "$unit" || failed=1 ;; esac
@@ -43,6 +44,72 @@ recover_before_install(){
       *) echo "System changes have begun; use the external offline recovery helper on a separate computer if recovery is needed. The live OS disk is never overwritten." >&2 ;;
     esac
     echo "Migration interrupted (exit $rc); inspect $state/phase." >&2
+}
+suspend_classic_cron(){
+    local backup_run="$1" user original filtered
+    command -v crontab >/dev/null || return 0
+    for user in root dietpi; do
+        original="$backup_run/crontab-$user.original"
+        filtered="$backup_run/crontab-$user.filtered"
+        if crontab -u "$user" -l > "$original" 2>/dev/null; then
+            awk '/^[[:space:]]*#/ {print; next} !/\/usr\/local\/bin\/mupibox\//' "$original" > "$filtered"
+            if ! cmp -s "$original" "$filtered"; then crontab -u "$user" "$filtered"; fi
+        else rm -f -- "$original"; fi
+    done
+}
+restore_classic_cron(){
+    local backup_run="$1" user original filtered current
+    command -v crontab >/dev/null || return 0
+    for user in root dietpi; do
+        original="$backup_run/crontab-$user.original"
+        filtered="$backup_run/crontab-$user.filtered"
+        [[ -f "$original" && -f "$filtered" ]] || continue
+        current="$(mktemp "$state/.cron-XXXXXXXX")" || return 1
+        if crontab -u "$user" -l > "$current" 2>/dev/null && cmp -s "$current" "$filtered"; then
+            crontab -u "$user" "$original" || { rm -f -- "$current"; return 1; }
+        elif ! cmp -s "$current" "$original"; then
+            echo "Crontab for $user changed independently; restore Classic jobs manually from $original" >&2
+            rm -f -- "$current"; return 1
+        fi
+        rm -f -- "$current"
+    done
+}
+download_migration(){
+    as_root
+    [[ $# -le 4 ]] || die "Usage: $self --download [BACKUP_DIR SD_IMAGE [--no-media] [hardware-profile]]"
+    [[ $# -ne 1 ]] || die "Specify both backup directory and SD image."
+    bash "$self" --check
+    local backup image
+    if [[ $# -eq 0 ]]; then
+        [[ -t 0 ]] || die "Interactive terminal required, or specify backup directory and SD image."
+        read -r -p "External backup directory: " backup
+        read -r -p "Path to independently boot-verified raw Classic SD image: " image
+        set -- "$backup" "$image"
+    fi
+    backup="$(realpath -e "$1")"; image="$(realpath -e "$2")"
+    [[ -d "$backup" && -f "$image" && -s "$image" ]] || die "External backup directory or image missing."
+    [[ "$(stat -c %d "$backup")" != "$(stat -c %d /)" && "$(stat -c %d "$image")" == "$(stat -c %d "$backup")" ]] || die "Backup and image must be on the same separate mounted filesystem."
+    [[ ! -e "$state" && ! -L "$state" ]] || die "Existing migration state; use --status."
+    local option
+    for option in "${@:3}"; do
+        case "$option" in --no-media|generic|waveshare-5-dsi|waveshare-4.3-dsi) ;; *) die "Invalid migration option: $option";; esac
+    done
+    local artifact=mupibox-ng-1.1.0-migration-rc.2-linux-arm64.tar.gz
+    local sha=d96a863ac9dbafc00ec30a26dd4fcd7c0deddcf05c433096294e6679fb1fd1bd
+    local url="https://github.com/splitti/MuPiBox-Classic2NG-Migration/releases/download/v1.1.0-migration-rc.2/$artifact"
+    local tmp
+    command -v wget >/dev/null || die "wget required."
+    # Download to the external disk, not RAM or the system disk; pin the hash
+    # independently of the downloaded archive. No unverified installer is run.
+    umask 077
+    tmp="$(mktemp -d "$backup/.mupibox-download-XXXXXXXX")"
+    [[ "$(stat -c '%u:%a' "$tmp")" == 0:700 ]] || die "External filesystem must support root-owned private directories."
+    trap "rm -f -- $(printf '%q' "$tmp/$artifact"); rmdir -- $(printf '%q' "$tmp")" EXIT
+    wget --https-only --timeout=30 --tries=3 -O "$tmp/$artifact" "$url"
+    printf '%s  %s\n' "$sha" "$tmp/$artifact" | sha256sum -c -
+    bash "$self" --migrate "$tmp/$artifact" "$sha" "$backup" "$image" "${@:3}"
+    rm -f -- "$tmp/$artifact"; rmdir -- "$tmp"
+    trap - EXIT
 }
 migrate(){
     as_root
@@ -162,6 +229,7 @@ PY2
     done
     printf '%s\n' "$old_autostart" > "$state/old-autostart"
     write_phase stopping-classic
+    suspend_classic_cron "$backup_run"
     # Prevent Classic shutdown/splash callbacks during a controlled stop.
     for unit in mupi_startstop.service mupi_goodbye.service; do
         if [[ "$(systemctl show -p LoadState --value "$unit")" == loaded ]]; then
@@ -261,11 +329,12 @@ PY2
 }
 finalize(){
     as_root; lock_migration
-    [[ -f "$state/phase" && "$(cat "$state/phase")" == awaiting-boot ]] || die "No migration awaiting boot acceptance."
+    [[ -f "$state/phase" ]] || die "No migration awaiting boot acceptance."
+    case "$(cat "$state/phase")" in awaiting-boot|finalizing) ;; *) die "No migration awaiting boot acceptance.";; esac
     [[ "$(cat /proc/sys/kernel/random/boot_id)" != "$(cat "$state/boot-id")" ]] || die "A real reboot is required before cleanup."
     healthy || die "NG health check failed."
     systemctl is-active --quiet mupibox-web-port80.socket || die "NG port 80 is not active."
-    local unit old
+    local unit old dest fragment user cronfile enabled
     while read -r unit; do
         [[ -n "$unit" ]] || continue
         if systemctl is-active --quiet "$unit"; then die "Classic service still running: $unit"; fi
@@ -273,28 +342,112 @@ finalize(){
     confirm "Confirm NG audio/display/network and migrated contents work; nonconverted data remains in the external backup" CLEANUP
     write_phase finalizing
     install -d -m 0700 "$state/quarantine"
-    # Move only verified Classic application paths. Personal media, settings,
-    # user data and all external backups are deliberately retained.
-    for old in /usr/local/bin/mupibox /home/dietpi/.mupibox/server /home/dietpi/.mupibox/player; do
-        [[ -d "$old" && ! -L "$old" ]] || continue
-        local dest="$state/quarantine$old"
-        mkdir -p "$(dirname "$dest")"
-        [[ ! -e "$dest" ]] || die "Quarantine destination already exists."
-        mv -- "$old" "$dest"
-    done
+    # Only known Classic program paths; 5.0 may contain mixed program and
+    # user data. Quarantine rather than delete those paths. Never move a mount
+    # or follow a symlink, and never move NG or shared data directories.
+    local -a paths=(/usr/local/bin/mupibox /home/dietpi/.mupibox/server /home/dietpi/.mupibox/player /home/dietpi/.mupibox/Sonos-Kids-Controller-master /home/dietpi/.mupibox/spotifycontroller-main /opt/mupibox-tidal)
     while read -r unit; do
         [[ "$unit" =~ ^mupi_[a-zA-Z0-9_-]+\.(service|timer|socket)$ ]] || continue
-        old="/etc/systemd/system/$unit"
-        if [[ -f "$old" && ! -L "$old" ]]; then
-            mkdir -p "$state/quarantine/etc/systemd/system"
-            mv -- "$old" "$state/quarantine/etc/systemd/system/$unit"
-        fi
+        enabled="$(systemctl is-enabled "$unit" 2>/dev/null || true)"
+        case "$enabled" in enabled|enabled-runtime|linked|linked-runtime) systemctl disable "$unit" || die "Cannot disable $unit";; esac
+        # Do not move an existing /dev/null mask on a resumed cleanup.
+        [[ "$(readlink "/etc/systemd/system/$unit" 2>/dev/null || true)" == /dev/null ]] || paths+=("/etc/systemd/system/$unit")
+        paths+=("/etc/systemd/system/$unit.d")
     done < "$state/classic-units"
+    # Preflight all paths before moving any. Reject nested mounts and cross-device
+    # moves; never copy or remove a NAS or another filesystem by accident.
+    python3 - "$state/quarantine" "${paths[@]}" <<'PY2'
+import os,re,sys
+from pathlib import Path
+q=Path(sys.argv[1]); dev=q.stat().st_dev
+with open('/proc/self/mountinfo') as f:
+    mounts=[re.sub(r'\\([0-7]{3})',lambda m:chr(int(m[1],8)),line.split()[4]) for line in f]
+for raw in sys.argv[2:]:
+    p=Path(raw)
+    if not os.path.lexists(p): continue
+    if p.is_symlink():
+        if p.parent.resolve()!=p.parent: raise SystemExit(f'Unsafe symlink parent: {p}')
+    elif p.resolve()!=p or any(m==raw or m.startswith(raw+'/') for m in mounts):
+        raise SystemExit(f'Unsafe path or nested mount: {p}')
+    if p.lstat().st_dev!=dev: raise SystemExit(f'Cross-device quarantine refused: {p}')
+    if os.path.lexists(q/str(p).lstrip('/')): raise SystemExit(f'Quarantine destination exists: {p}')
+PY2
+    for old in "${paths[@]}"; do
+        [[ -e "$old" || -L "$old" ]] || continue
+        dest="$state/quarantine$old"
+        mkdir -p "$(dirname "$dest")"
+        mv -T -- "$old" "$dest"
+    done
+    # Remove only Classic jobs from user crontabs. Preserve unrelated entries.
+    for user in root dietpi; do
+        command -v crontab >/dev/null || break
+        cronfile="$state/quarantine/crontab-$user"
+        if crontab -u "$user" -l > "$cronfile.current" 2>/dev/null; then
+            [[ -e "$cronfile" ]] || cp -p -- "$cronfile.current" "$cronfile"
+            awk '/^[[:space:]]*#/ {print; next} !/\/usr\/local\/bin\/mupibox\//' "$cronfile.current" > "$cronfile.filtered"
+            if ! cmp -s "$cronfile.current" "$cronfile.filtered"; then crontab -u "$user" "$cronfile.filtered"; fi
+        fi
+        rm -f -- "$cronfile.current" "$cronfile.filtered"
+    done
     systemctl daemon-reload
-    healthy || die "NG health check after Classic quarantine failed."
+    # Ensure any surviving vendor Classic units cannot be started again.
+    while read -r unit; do
+        [[ "$unit" =~ ^mupi_[a-zA-Z0-9_-]+\.(service|timer|socket)$ ]] || continue
+        fragment="$(systemctl show -p FragmentPath --value "$unit")"
+        if [[ -n "$fragment" ]] && [[ "$(systemctl is-enabled "$unit" 2>/dev/null || true)" != masked ]]; then
+            systemctl mask "$unit" || die "Cannot mask surviving Classic unit: $unit"
+        fi
+        if systemctl is-active --quiet "$unit"; then die "Classic service still running: $unit"; fi
+    done < "$state/classic-units"
+    healthy || die "NG health check after Classic removal failed."
     write_phase finalized
-    echo "Classic application quarantined (not erased). Personal files retained."
-    echo "Run $self --cleanup-plan to review potential package removals."
+    echo "Classic application removed from active paths; Classic-specific services removed or masked."
+    echo "Private quarantine retained for recovery, including possible legacy user data."
+    echo "To archive and remove the local quarantine: sudo bash $self --purge-classic"
+    echo "Shared packages/services are not blindly deleted. Run $self --cleanup-plan for review."
+
+}
+purge_classic(){
+    as_root; lock_migration
+    [[ -f "$state/phase" && "$(cat "$state/phase")" == finalized ]] || die "Finalize and verify NG first."
+    healthy || die "NG health check failed."
+    local q="$state/quarantine" backup_run image archive temp hash
+    [[ -d "$q" && ! -L "$q" ]] || die "No local Classic quarantine."
+    backup_run="$(cat "$state/backup-dir")"; image="$(cat "$state/sd-image")"
+    [[ -d "$backup_run" && ! -L "$backup_run" && -f "$image" && ! -L "$image" ]] || die "Reconnect the original private external backup."
+    [[ "$(realpath -e "$backup_run")" == "$backup_run" && "$(stat -c '%u:%a' "$backup_run")" == 0:700 ]] || die "Backup directory must be root-owned and private."
+    [[ "$(stat -c %d "$backup_run")" != "$(stat -c %d /)" && "$(stat -c %d "$image")" == "$(stat -c %d "$backup_run")" ]] || die "Original external backup filesystem required."
+    # Reject even same-device bind mounts below the quarantine.
+    python3 - "$q" <<'PY2'
+import re,sys
+from pathlib import Path
+q=Path(sys.argv[1])
+if q.resolve()!=q: raise SystemExit('Unsafe quarantine path')
+with open('/proc/self/mountinfo') as f:
+    for line in f:
+        m=re.sub(r'\\([0-7]{3})',lambda a:chr(int(a[1],8)),line.split()[4])
+        if m==str(q) or m.startswith(str(q)+'/'): raise SystemExit('Mounted filesystem inside quarantine: '+m)
+PY2
+    archive="$backup_run/classic-quarantine.tar"
+    [[ ! -e "$archive" && ! -L "$archive" && ! -e "$archive.sha256" && ! -L "$archive.sha256" ]] || die "A quarantine archive already exists; review it before proceeding."
+    confirm "Archive all quarantined Classic files to the external backup, verify the archive, then remove the local quarantine (including legacy application files); keep all personal media/data outside quarantine" REMOVE-CLASSIC
+    # Verify the original full image and the live data backup again before deleting.
+    (cd "$backup_run"; sha256sum -c sd-image.sha256; sha256sum -c classic-live.zip.sha256)
+    umask 077
+    temp="$(mktemp "$backup_run/.classic-quarantine-XXXXXXXX")"
+    trap "rm -f -- $(printf '%q' "$temp")" EXIT
+    tar --one-file-system -cf "$temp" -C "$state" quarantine
+    tar --compare -f "$temp" -C "$state"
+    hash="$(sha256sum "$temp" | cut -d' ' -f1)"
+    mv -T -- "$temp" "$archive"
+    printf '%s  %s\n' "$hash" "classic-quarantine.tar" > "$archive.sha256"
+    sync
+    (cd "$backup_run"; sha256sum -c classic-quarantine.tar.sha256)
+    healthy || die "NG health check failed; keeping local quarantine."
+    rm -rf --one-file-system -- "$q"
+    trap - EXIT
+    healthy || die "NG health check after cleanup failed."
+    echo "Classic quarantine removed from the local disk. Verified recovery archive: $archive"
 }
 purge_packages(){
     as_root; lock_migration
@@ -394,6 +547,7 @@ PY2
     trap - EXIT
 }
 case "$mode" in
+  --download) if [[ $# -gt 0 ]]; then shift; fi; download_migration "$@"; exit ;;
   --resolve-spotify) shift; resolve_spotify "$@"; exit ;;
   --status) as_root; [[ -f "$state/phase" ]] || die "No migration state."; cat "$state/phase"; exit ;;
   --rollback)
@@ -406,10 +560,11 @@ case "$mode" in
     exit ;;
   --self-test) [[ $# -eq 1 ]] || die "Unexpected arguments"; self_test; exit ;;
   --help|-h)
-    echo "Usage: $0 --check | --status | --rollback | --resolve-spotify USER ACCOUNT | --self-test | --prepare CLASSIC.zip NG.zip | --migrate RELEASE SHA256 BACKUP_DIR SD_IMAGE [--no-media] [hardware-profile] | --finalize | --cleanup-plan | --purge-packages PACKAGE..."
+    echo "Usage: $0 [--download [BACKUP_DIR SD_IMAGE [--no-media] [hardware-profile]]] | --check | --status | --rollback | --resolve-spotify USER ACCOUNT | --self-test | --prepare CLASSIC.zip NG.zip | --migrate RELEASE SHA256 BACKUP_DIR SD_IMAGE [--no-media] [hardware-profile] | --finalize | --purge-classic | --cleanup-plan | --purge-packages PACKAGE..."
     exit 0 ;;
   --migrate) shift; migrate "$@"; exit ;;
   --finalize) [[ $# -eq 1 ]] || die "Unexpected arguments"; finalize; exit ;;
+  --purge-classic) [[ $# -eq 1 ]] || die "Unexpected arguments"; purge_classic; exit ;;
   --purge-packages) shift; purge_packages "$@"; exit ;;
   --check) ;;
   --cleanup-plan) ;;
