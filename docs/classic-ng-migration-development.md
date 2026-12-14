@@ -66,7 +66,7 @@ Verify it yourself and use an expendable card for the first tests.
 
 A matching migration-enabled NG release artifact and its independently
 verified SHA256 are required; older artifacts cannot run this workflow.
-A matching experimental RC.2 artifact is provided through this migration repository’s private Releases. A local test build can be created with scripts/build-release.sh in the pinned upstream checkout.
+A matching experimental RC.2 artifact is provided through this migration repository’s Releases. A local test build can be created with scripts/build-release.sh in the pinned upstream checkout.
 
     bash migrate-classic-to-ng.sh --self-test
     sudo bash migrate-classic-to-ng.sh --check

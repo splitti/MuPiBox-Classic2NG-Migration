@@ -1,5 +1,7 @@
 # MuPiBox Classic → NG Migration
 
+Deutsch | [English](README.en.md)
+
 Eigenständiges Werkzeug zur Datenmigration von MuPiBox Classic 5.0/5.1 zu MuPiBox NG, optional mit anschließender Umstellung der bestehenden DietPi-Installation. Keine Änderungen an der Classic-Anwendung erforderlich.
 
 **Status: experimenteller Release Candidate 1.1.0-migration-rc.2. Nicht für Produktivsysteme freigegeben.** Ein vollständiger Praxistest auf echter Raspberry-Pi-Hardware steht aus.
@@ -8,7 +10,7 @@ Eigenständiges Werkzeug zur Datenmigration von MuPiBox Classic 5.0/5.1 zu MuPiB
 
 - Raspberry Pi mit ARM64 und DietPi 10.7 oder neuer für die In-place-Migration.
 - Externes, unabhängig auf Bootfähigkeit geprüftes SD-Karten-Abbild und genügend freier Speicher für eine zweite Medienkopie.
-- Das exakt passende NG-Migrationspaket aus [Releases](../../releases) und dessen unabhängig überprüfte SHA256-Prüfsumme. Ein normales NG-Release ist nicht automatisch kompatibel.
+- Das exakt passende NG-Migrationspaket aus [Releases](https://github.com/splitti/MuPiBox-Classic2NG-Migration/releases) und dessen unabhängig überprüfte SHA256-Prüfsumme. Ein normales NG-Release ist nicht automatisch kompatibel.
 - Lokale Konsole oder zuverlässige kabelgebundene SSH-Verbindung, stabile Stromversorgung und eine entbehrliche Test-SD-Karte.
 
 ## Prüfung und Testmigration
@@ -38,6 +40,6 @@ Unterstützt werden u. a. Kategorien, unterstützte Medienreferenzen, optionale 
 
 Dieses Repository enthält die eigenständigen Shell-/Recovery-Werkzeuge, ihre Dokumentation und versionierte Releasepakete. Der Go-Konverter und die migrationsfähige NG-Installation bleiben wegen ihrer Abhängigkeit von NG-Datenbank, Server und Provider-Code im NG-Quellrepository. Das verhindert divergierende Datenbankschemata und doppelte Implementierungen. Der für RC.2 verwendete Quellstand ist in [SOURCE.md](SOURCE.md) festgehalten. Bei einem neuen NG-Stand müssen Converter, Paket und Prüfsummen gemeinsam neu getestet werden.
 
-Fehlerberichte bitte über die Issues dieses Repositorys; niemals persönliche Backups, Zugangsdaten, PINs oder private Bibliotheken anhängen.
+Fehlerberichte bitte über die [Issues](https://github.com/splitti/MuPiBox-Classic2NG-Migration/issues) dieses Repositorys; niemals persönliche Backups, Zugangsdaten, PINs oder private Bibliotheken anhängen.
 
 Lizenz: siehe [LICENSE](LICENSE) und [NOTICE](NOTICE).
