@@ -1,5 +1,7 @@
 # Classic → NG: staged migration (development)
 
+For everyday use, see the [German guide](ANLEITUNG.md) or [English guide](GUIDE.en.md). Hardware acceptance remains pending; see [test checklist](HARDWARE-TEST.md). The commands and limitations below are intended for developers and experienced testers.
+
 This is an experimental in-place migration implementation, **not production-ready**.
 Do not test on the only copy of a family's library. Keep an external
 Classic full backup and, for OS changes, a bootable SD-card image.

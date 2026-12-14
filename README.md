@@ -2,65 +2,64 @@
 
 Deutsch | [English](README.en.md)
 
-Eigenständiges Werkzeug zur Datenmigration von MuPiBox Classic 5.0/5.1 zu MuPiBox NG, optional mit anschließender Umstellung der bestehenden DietPi-Installation. Keine Änderungen an der Classic-Anwendung erforderlich.
+Mit diesem Werkzeug kannst du eine bestehende MuPiBox Classic (5.0/5.1) auf NG umstellen, ohne DietPi komplett neu zu installieren. Es sichert deine Daten, installiert NG und hilft dir anschließend, die alte Classic-Installation zu entfernen.
 
-**Status: experimenteller Release Candidate 1.1.0-migration-rc.2. Nicht für Produktivsysteme freigegeben.** Ein vollständiger Praxistest auf echter Raspberry-Pi-Hardware steht aus.
+> **Wichtig: experimentelle Testversion.** Die automatisierten Offline-Tests waren erfolgreich. Die vollständige Migration und Wiederherstellung auf einem echten Raspberry Pi sind noch nicht getestet. Verwende ausschließlich eine Test-SD-Karte. Behalte deine funktionierende Originalkarte unverändert!
 
-## Voraussetzungen
+## So funktioniert es
 
-- Raspberry Pi mit ARM64 und DietPi 10.7 oder neuer für die In-place-Migration.
-- Externes, unabhängig auf Bootfähigkeit geprüftes SD-Karten-Abbild und genügend freier Speicher für eine zweite Medienkopie.
-- Das exakt passende NG-Migrationspaket aus [Releases](https://github.com/splitti/MuPiBox-Classic2NG-Migration/releases) und dessen unabhängig überprüfte SHA256-Prüfsumme. Ein normales NG-Release ist nicht automatisch kompatibel.
-- Lokale Konsole oder zuverlässige kabelgebundene SSH-Verbindung, stabile Stromversorgung und eine entbehrliche Test-SD-Karte.
+| Schritt | Was passiert? |
+| --- | --- |
+| 1. Sichern | Du erstellst vorher ein vollständiges SD-Karten-Abbild und legst es auf einem externen Datenträger ab. |
+| 2. Starten | Du lädst das Script per wget und startest es. Es prüft die Box und lädt das passende NG-Paket. |
+| 3. Migrieren | Nach deiner Bestätigung werden Classic-Dienste gestoppt, Daten gesichert und unterstützte Inhalte nach NG übernommen. |
+| 4. Testen | Du startest die Box neu und kontrollierst, ob NG und deine Daten funktionieren. |
+| 5. Aufräumen | Du entfernst die alte Classic-Anwendung und archivierst ihre verbliebenen Programmdateien extern. |
 
-## Direkt per wget starten (ohne Git-Checkout)
+## Schnellstart
 
-Nur auf einer entbehrlichen Classic-Test-SD-Karte ausführen. Das externe, bootgeprüfte Classic-Abbild wird vorausgesetzt und muss bereits vorhanden sein. Lade das versionierte Script herunter, prüfe es und starte es:
+**Bitte zuerst die [Schritt-für-Schritt-Anleitung](docs/ANLEITUNG.md) lesen.** Du benötigst eine Classic-Testkarte, ARM64, DietPi 10.7 oder neuer, ausreichend freien Speicher und ein bereits geprüftes externes SD-Abbild.
+
+Auf der Classic-Box im Terminal:
 
 ```bash
+mkdir -p ~/classic2ng
+cd ~/classic2ng
 wget -O migrate-classic-to-ng.sh https://github.com/splitti/MuPiBox-Classic2NG-Migration/releases/download/v1.1.0-migration-rc.2-tools.1/migrate-classic-to-ng.sh
+wget -O SCRIPT-SHA256SUMS https://github.com/splitti/MuPiBox-Classic2NG-Migration/releases/download/v1.1.0-migration-rc.2-tools.1/SCRIPT-SHA256SUMS
+sha256sum -c SCRIPT-SHA256SUMS
+```
+
+Nur wenn die Prüfung `OK` meldet, das Script kontrollieren und starten:
+
+```bash
+sudo bash migrate-classic-to-ng.sh --check
 sudo bash migrate-classic-to-ng.sh
 ```
 
-Das Script führt die Vorprüfung aus, fragt den externen Backup-Ordner und den Pfad zum SD-Abbild ab, lädt automatisch das passende ARM64-NG-Paket (RC.2) und prüft dessen fest hinterlegte SHA256-Prüfsumme. Es startet keine Migration ohne ausdrückliche Bestätigung. Alternativ: `sudo bash migrate-classic-to-ng.sh --download /mnt/backup /mnt/backup/classic.img`. Nur prüfen: `sudo bash migrate-classic-to-ng.sh --check`.
-
-Nach abgeschlossener Installation manuell neu starten und NG einschließlich der migrierten Daten testen. Erst danach:
+Das Script fragt nach dem externen Sicherungsordner und dem SD-Abbild. Du musst kein NG-Paket manuell herunterladen. Nach erfolgreicher Migration neu starten, NG testen und **erst dann** die Classic entfernen:
 
 ```bash
+cd ~/classic2ng
 sudo bash migrate-classic-to-ng.sh --finalize
 sudo bash migrate-classic-to-ng.sh --purge-classic
-sudo bash migrate-classic-to-ng.sh --cleanup-plan
 ```
 
-`--finalize` entfernt bekannte Classic-Anwendungspfade (auch 5.0), deaktiviert und entfernt bzw. maskiert Classic-spezifische systemd-Dienste, Timer und Sockets und entfernt Classic-Cronjobs aus root/dietpi. `--purge-classic` verschiebt die private Quarantäne nach erneuter Backup-Prüfung in ein verifiziertes externes TAR-Archiv und entfernt sie von der lokalen SD-Karte, jeweils nach Bestätigung. Persönliche Mediendateien und separate Datenverzeichnisse bleiben erhalten. Gemeinsam genutzte Dienste und Pakete werden nicht blind gelöscht; nach Prüfung der APT-Simulation können ausdrücklich ausgewählte Classic-only-Pakete mit `--purge-packages` entfernt werden. Hardwaretests stehen noch aus.
+Die abschließende Löschung betrifft nur die zuvor gesicherte Quarantäne. Persönliche Medien und separate Datenverzeichnisse werden nicht automatisch gelöscht. Gemeinsam genutzte Pakete bleiben zunächst installiert.
 
-## Prüfung und Testmigration
+## Was wird übernommen?
 
-```bash
-bash scripts/migrate-classic-to-ng.sh --help
-sudo bash scripts/migrate-classic-to-ng.sh --check
-```
+Unterstützt werden unter anderem Kategorien, kompatible Medienreferenzen, lokale Musik und Hörbücher, grundlegende Einstellungen, eindeutige NFC-Zuordnungen, Profile und eindeutig zuordenbare lokale Hörstände. Musikdienste müssen neu verbunden werden. Eine vollständige 1:1-Übernahme aller Classic-Funktionen ist nicht möglich. Insbesondere individuelle Bibliotheken, PINs, Jugendschutz, NAS- und Hardware-Einstellungen müssen überprüft werden.
 
-Die Vorprüfung verändert keine Daten oder Dienste. Die In-place-Migration wird erst nach manueller Bestätigung gestartet:
+## Weitere Informationen
 
-```bash
-sudo bash scripts/migrate-classic-to-ng.sh --migrate /pfad/zum/paket.tar.gz SHA256 /mnt/backup /mnt/backup/classic.img
-```
+- [Schritt-für-Schritt-Anleitung mit Sicherung, Migration, Bereinigung und Fehlerhilfe](docs/ANLEITUNG.md)
+- [English step-by-step guide](docs/GUIDE.en.md)
+- [Checkliste für den Raspberry-Pi-Praxistest](docs/HARDWARE-TEST.md)
+- [Technische Dokumentation und Datenkonverter](docs/classic-ng-migration-development.md)
+- [Releases und Downloads](https://github.com/splitti/MuPiBox-Classic2NG-Migration/releases)
+- [Fehler melden](https://github.com/splitti/MuPiBox-Classic2NG-Migration/issues)
 
-`SHA256` muss durch den verifizierten Hash aus `SHA256SUMS` ersetzt werden. Das optionale Argument `--no-media` überspringt das Kopieren der lokalen Medien. Nach dem Neustart müssen Display, Ton, Netzwerk und Inhalte manuell geprüft werden. `--finalize` verschiebt Classic-Komponenten erst nach Bestätigung in Quarantäne; Paketbereinigung ist ein separater, bewusst freizugebender Schritt. Eine vollständige OS-Wiederherstellung erfordert einen separaten Linux-Rechner und das externe Abbild.
+Wer bereits eine NG-Installation hat, sollte stattdessen die Classic-ZIP-Importfunktion eines kompatiblen NG-Builds nutzen; die In-place-Migration verweigert vorhandene NG-Installationen. Details stehen in der technischen Dokumentation.
 
-## Datenmigration ohne Neuinstallation
-
-Der passende Converter `bin/mupibox-classic-migrate` befindet sich im ARM64-Releasepaket. Damit kann ein Classic-ZIP zunächst ohne Änderungen analysiert und anschließend in ein portables NG-Archiv umgewandelt werden. Details und Einschränkungen stehen in der [Entwicklungsdokumentation](docs/classic-ng-migration-development.md). Ein kompatibles NG-System kann Classic-ZIPs auch direkt über seine Restore-Funktion importieren. Leere Bibliotheken werden beim portablen Restore aus Sicherheitsgründen nicht übernommen.
-
-## Umfang und Grenzen
-
-Unterstützt werden u. a. Kategorien, unterstützte Medienreferenzen, optionale lokale Medien, grundlegende Einstellungen, eindeutige NFC-Zuordnungen, Profile und eindeutig zuordenbare lokale Hörstände im Offline-/In-place-Modus. Anbieter müssen neu angemeldet werden; mehrdeutige Hörstände, individuelle Bibliotheken und Jugendschutzregeln, NAS- sowie Hardware-Einstellungen erfordern eine manuelle Prüfung. Es handelt sich nicht um eine vollständige 1:1-Migration.
-
-## Quellstand und Pflege
-
-Dieses Repository enthält die eigenständigen Shell-/Recovery-Werkzeuge, ihre Dokumentation und versionierte Releasepakete. Der Go-Konverter und die migrationsfähige NG-Installation bleiben wegen ihrer Abhängigkeit von NG-Datenbank, Server und Provider-Code im NG-Quellrepository. Das verhindert divergierende Datenbankschemata und doppelte Implementierungen. Der für RC.2 verwendete Quellstand ist in [SOURCE.md](SOURCE.md) festgehalten. Bei einem neuen NG-Stand müssen Converter, Paket und Prüfsummen gemeinsam neu getestet werden.
-
-Fehlerberichte bitte über die [Issues](https://github.com/splitti/MuPiBox-Classic2NG-Migration/issues) dieses Repositorys; niemals persönliche Backups, Zugangsdaten, PINs oder private Bibliotheken anhängen.
-
-Lizenz: siehe [LICENSE](LICENSE) und [NOTICE](NOTICE).
+Der Go-Datenkonverter und der NG-Installer werden wegen ihrer direkten Abhängigkeiten weiterhin im NG-Quellrepository gepflegt. Der genaue Quellstand ist in [SOURCE.md](SOURCE.md) dokumentiert. Das Projekt verwendet die [MuPiBox-NG-Lizenz](LICENSE) (siehe auch [NOTICE](NOTICE)); ein öffentliches Repository bedeutet nicht, dass die Software Open Source ist.
