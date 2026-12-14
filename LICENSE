@@ -1,0 +1,133 @@
+MuPiBox-NG Personal Use License 1.0
+
+Copyright (c) 2026 Olaf Splitt
+All rights reserved.
+
+This license applies to MuPiBox-NG original software, documentation, user
+interface code, and original assets distributed with this license
+(collectively, the "Software"), except for components that are explicitly
+identified as third-party or separately licensed.
+
+This is a proprietary license. It is not an open-source license.
+
+1. Permission to use
+
+Subject to the terms of this license, you are granted a non-exclusive,
+worldwide, royalty-free right to:
+
+a) download, install, and run the Software on any number of devices for
+   personal, family, educational, or other non-commercial internal use;
+
+b) make reasonable backup copies of the Software;
+
+c) modify the Software for your own private or internal non-commercial use,
+   provided that the modified Software is not published, distributed, shared,
+   sublicensed, sold, or otherwise made available to third parties; and
+
+d) create and publish independent plugins, integrations, themes, tools, or
+   other extensions that interact with MuPiBox-NG through documented
+   interfaces, provided that they do not contain or redistribute substantial
+   portions of the Software or its protected original assets.
+
+You may freely share links to the official MuPiBox-NG website, documentation,
+and official download locations.
+
+2. Restrictions
+
+Except with prior written permission from the copyright holder, you may not:
+
+a) publish, redistribute, sublicense, mirror, sell, rent, lend, or otherwise
+   provide copies of the Software, whether modified or unmodified;
+
+b) publish or distribute a fork, modified version, derivative distribution,
+   rebranded version, or other software product based on the Software;
+
+c) copy, extract, adapt, or incorporate substantial portions of the Software
+   into another software project, product, service, or distribution;
+
+d) use the Software or substantial portions of it as the basis of a
+   commercial product or commercial software service;
+
+e) remove, obscure, or misrepresent copyright, license, attribution, or
+   third-party notices; or
+
+f) represent a modified or unofficial product as an official MuPiBox-NG
+   release.
+
+Nothing in this license restricts rights that applicable law requires to
+remain available, including mandatory rights relating to interoperability,
+reverse engineering, or statutory exceptions where such rights cannot
+lawfully be excluded.
+
+3. Official contributions
+
+You may submit fixes, features, documentation, themes, or other contributions
+to the official MuPiBox-NG project.
+
+Unless a separate written agreement states otherwise, by intentionally
+submitting a contribution for inclusion in the official MuPiBox-NG project
+you retain copyright in your contribution and grant Olaf Splitt a perpetual,
+worldwide, non-exclusive, royalty-free, irrevocable license to use, reproduce,
+modify, distribute, sublicense, and relicense that contribution as part of
+MuPiBox-NG, including under this license and future MuPiBox-NG license terms.
+
+4. Third-party software and assets
+
+Third-party components are not licensed under this license. They remain
+subject to their respective upstream licenses and terms.
+
+See THIRD_PARTY_NOTICES.md in the source repository, or
+THIRD_PARTY_NOTICES.txt in a release package, together with the license texts
+under LICENSES/.
+
+If a third-party license grants you additional rights in that third-party
+component, this license does not limit those rights.
+
+5. Names, logos, and branding
+
+No trademark or branding rights are granted by this license.
+
+The names "MuPiBox" and "MuPiBox-NG", the MuPiBox logos, the Mupi character,
+and other project branding may not be used to identify a modified,
+redistributed, or competing product without prior written permission.
+
+Independent extensions may truthfully state that they are "for MuPiBox-NG",
+"compatible with MuPiBox-NG", or similar, provided that they do not imply
+official endorsement.
+
+6. Previous releases
+
+This license applies only to copies and versions of MuPiBox-NG that are
+distributed with this license.
+
+A copy that was validly received under an earlier license remains subject to
+the license terms that accompanied that copy. Nothing in this license revokes
+rights that were previously and validly granted for such earlier copies.
+
+7. Termination
+
+Your rights under this license terminate automatically if you materially
+violate its terms. Rights may be restored by written permission from the
+copyright holder.
+
+Termination of this license does not affect rights you may have directly
+under a third-party component's own license.
+
+8. Disclaimer of warranty
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT, TO THE MAXIMUM EXTENT
+PERMITTED BY APPLICABLE LAW.
+
+9. Limitation of liability
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE COPYRIGHT HOLDER SHALL
+NOT BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES ARISING FROM THE SOFTWARE OR ITS USE.
+
+Where applicable law does not permit an exclusion or limitation stated above,
+that exclusion or limitation applies only to the maximum extent permitted by
+law.
+
+For permissions beyond this license, contact the MuPiBox-NG copyright holder.

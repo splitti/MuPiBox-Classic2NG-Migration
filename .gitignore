@@ -1,0 +1,11 @@
+/dist/
+/downloads/
+__pycache__/
+*.pyc
+*.tar.gz
+*.zip
+*.img
+*.mupiuser
+*.db
+*.db-*
+.env

@@ -1,0 +1,37 @@
+MuPiBox-NG
+Copyright 2026 Olaf Splitt
+All rights reserved.
+
+MuPiBox-NG's original code and original project assets are licensed under the
+MuPiBox-NG Personal Use License 1.0 (see LICENSE).
+
+MuPiBox-NG is free to use for personal, family, educational, and other
+non-commercial internal purposes. Private modifications are permitted.
+Publishing or redistributing forks, modified versions, derivative
+distributions, rebranded versions, or substantial portions of MuPiBox-NG is
+not permitted without prior written permission from the copyright holder.
+
+This is a proprietary license, not an open-source license.
+
+Independent plugins, integrations, themes, and tools may be published when
+they use documented interfaces and do not contain or redistribute substantial
+portions of MuPiBox-NG's protected code or original assets.
+
+Third-party components used by MuPiBox-NG (bundled, downloaded by the
+installer, or installed as system packages) are licensed separately under
+their own terms. See THIRD_PARTY_NOTICES.txt and the license texts under
+LICENSES/. Those third-party terms are not changed by the MuPiBox-NG license.
+
+Separate audio-file license exception:
+The six bundled notification sound recordings under system-sounds/notification_*
+are individually offered under CC0 1.0, including five original synthesized
+samples generated for MuPiBox NG and the original Freesound sample "Bubble_Pop"
+by arttim (https://freesound.org/people/arttim/sounds/733264/).
+Those audio recordings may be reused, modified and distributed, even
+commercially, independently of the proprietary MuPiBox-NG software.
+See LICENSES/notification-sounds-cc0.txt for the exact file list.
+The MuPiBox source code, generator script, UI and branding are not CC0.
+
+The names MuPiBox and MuPiBox-NG, the MuPiBox logos, and the Mupi character
+are project branding and are not licensed for use as the identity of a
+modified or redistributed product.
